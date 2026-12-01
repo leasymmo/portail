@@ -13,9 +13,15 @@ import { Router } from './router.js';
 import { PdfViewer } from './pdf-viewer.js';
 
 export const ModalManager = {
+    _pdfCloseTimer: null,
+
     // --- MODALE PDF ---
     openPdf(lang = null, updateUrl = true) {
         if (!AppState.currentProperty) return;
+        if (this._pdfCloseTimer) {
+            clearTimeout(this._pdfCloseTimer);
+            this._pdfCloseTimer = null;
+        }
         let activeLang = lang || I18n.currentLang;
         let pdfUrl = activeLang === 'en' ? AppState.currentProperty.guide_en_url : AppState.currentProperty.guide_fr_url;
         if (!pdfUrl) {
@@ -98,7 +104,9 @@ export const ModalManager = {
         modal.classList.add('is-closing');
         modal.setAttribute('aria-hidden', 'true');
 
-        setTimeout(() => {
+        this._pdfCloseTimer = setTimeout(() => {
+            this._pdfCloseTimer = null;
+            if (AppState.isPdfModalOpen) return;
             modal.classList.remove('is-closing', 'is-active');
             PdfViewer.resetZoom();
             Router.setUrl(effectiveSlug, AppState.currentActiveTab || 'guides');

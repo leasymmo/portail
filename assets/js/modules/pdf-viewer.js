@@ -461,6 +461,10 @@ export const PdfViewer = {
 
                 const cacheKey = `${effectiveSlug}_${targetLang}`;
                 let buffer = this._bufferCache ? this._bufferCache.get(cacheKey) : null;
+                if (buffer && buffer.byteLength === 0) {
+                    this._bufferCache.delete(cacheKey);
+                    buffer = null;
+                }
 
                 if (!buffer) {
                     const base = document.baseURI || (window.location.origin + BASE_PATH);
@@ -473,23 +477,37 @@ export const PdfViewer = {
                     buffer = await resp.arrayBuffer();
                     if (this._preloadSeq !== currentSeq) return;
 
-                    if (this._bufferCache) {
+                    if (buffer && buffer.byteLength > 0 && this._bufferCache) {
                         this._bufferCache.set(cacheKey, buffer);
                     }
                 }
 
+                if (!buffer || buffer.byteLength === 0) {
+                    throw new Error("Document PDF vide");
+                }
+
+                // Copie dédiée (.slice()) afin que le Worker PDF.js ne détache jamais l'ArrayBuffer en cache
                 const loadingTask = pdfjsLib.getDocument({
-                    data: new Uint8Array(buffer),
+                    data: new Uint8Array(buffer).slice(),
                     cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
                     cMapPacked: true,
                     standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@3.11.174/standard_fonts/'
                 });
 
                 const doc = await loadingTask.promise;
-                if (this._preloadSeq !== currentSeq) return;
+                if (this._preloadSeq !== currentSeq) {
+                    if (doc && typeof doc.destroy === 'function') {
+                        try { doc.destroy(); } catch (e) {}
+                    }
+                    return;
+                }
+                const prevDoc = this.pdfDoc;
                 this.pdfDoc = doc;
                 this.loadedSlug = effectiveSlug;
                 this.loadedLang = targetLang;
+                if (prevDoc && prevDoc !== doc && typeof prevDoc.destroy === 'function') {
+                    try { prevDoc.destroy(); } catch (e) {}
+                }
 
                 // Pré-rendu immédiat dans le DOM pour un affichage instantané (0ms) dès l'ouverture
                 const currentWrapper = document.getElementById('pdf-pages-wrapper');
@@ -523,8 +541,8 @@ export const PdfViewer = {
 
         // Cas 1 : Préchargement identique déjà en cours -> ne jamais lancer un second rendu concurrent
         if (this._isPreloading && this._preloadPromise && this._targetPreloadSlug === effectiveSlug && this._targetPreloadLang === targetLang) {
-            const hasFirstPage = wrapper && wrapper.querySelectorAll('canvas').length > 0;
-            if (hasFirstPage) {
+            const hasTargetPage = wrapper && this.loadedLang === targetLang && wrapper.querySelectorAll('canvas').length > 0;
+            if (hasTargetPage) {
                 if (spinner) spinner.classList.add('hidden');
             } else {
                 if (spinner) spinner.classList.remove('hidden');
@@ -599,30 +617,40 @@ export const PdfViewer = {
 
             const cacheKey = `${effectiveSlug}_${targetLang}`;
             let arrayBuffer = this._bufferCache ? this._bufferCache.get(cacheKey) : null;
+            if (arrayBuffer && arrayBuffer.byteLength === 0) {
+                this._bufferCache.delete(cacheKey);
+                arrayBuffer = null;
+            }
 
             if (!arrayBuffer && proxyUrl) {
                 const resp = await fetch(proxyUrl);
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 arrayBuffer = await resp.arrayBuffer();
-                if (this._bufferCache) {
+                if (arrayBuffer && arrayBuffer.byteLength > 0 && this._bufferCache) {
                     this._bufferCache.set(cacheKey, arrayBuffer);
                 }
             }
 
-            if (!arrayBuffer) {
+            if (!arrayBuffer || arrayBuffer.byteLength === 0) {
                 throw new Error("Impossible de récupérer le document");
             }
 
+            // Copie dédiée (.slice()) afin de ne pas détacher le buffer mis en cache
             const loadingTask = pdfjsLib.getDocument({
-                data: new Uint8Array(arrayBuffer),
+                data: new Uint8Array(arrayBuffer).slice(),
                 cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
                 cMapPacked: true,
                 standardFontDataUrl: 'https://unpkg.com/pdfjs-dist@3.11.174/standard_fonts/'
             });
 
-            this.pdfDoc = await loadingTask.promise;
+            const doc = await loadingTask.promise;
+            const prevDoc = this.pdfDoc;
+            this.pdfDoc = doc;
             this.loadedSlug = effectiveSlug;
             this.loadedLang = targetLang;
+            if (prevDoc && prevDoc !== doc && typeof prevDoc.destroy === 'function') {
+                try { prevDoc.destroy(); } catch (e) {}
+            }
             await this.renderAllPages();
         } catch (err) {
             console.error('[PdfViewer] Erreur de chargement PDF.js :', err);
@@ -659,7 +687,8 @@ export const PdfViewer = {
         const activeLang = currentLang || (typeof I18n !== 'undefined' ? I18n.currentLang : 'fr') || 'fr';
         const altLang = activeLang === 'fr' ? 'en' : 'fr';
         const cacheKey = `${effectiveSlug}_${altLang}`;
-        if (this._bufferCache && this._bufferCache.has(cacheKey)) return;
+        const existing = this._bufferCache ? this._bufferCache.get(cacheKey) : null;
+        if (existing && existing.byteLength > 0) return;
 
         const prop = AppState.currentProperty;
         if (prop) {
@@ -674,7 +703,7 @@ export const PdfViewer = {
         fetch(proxyUrl)
             .then(res => res.ok ? res.arrayBuffer() : null)
             .then(buffer => {
-                if (buffer && this._bufferCache) {
+                if (buffer && buffer.byteLength > 0 && this._bufferCache) {
                     this._bufferCache.set(cacheKey, buffer);
                 }
             })
