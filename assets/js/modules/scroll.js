@@ -5,7 +5,7 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
+import { AppState } from './state.js';
 
 export const ScrollManager = {
     init() {

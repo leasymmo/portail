@@ -5,9 +5,9 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
-import { BASE_PATH } from './router.js?v=12.5';
-import { I18n } from './i18n.js?v=12.5';
+import { AppState } from './state.js';
+import { BASE_PATH } from './router.js';
+import { I18n } from './i18n.js';
 
 export const PdfViewer = {
     pdfDoc: null,
@@ -43,8 +43,10 @@ export const PdfViewer = {
     _pinchStartMidY: 0,
 
     _isDragging: false,
+    _isMouseDragging: false,
     _touchStartX: 0,
     _touchStartY: 0,
+    _maxTouchMoveDist: 0,
     _startX: 0,
     _startY: 0,
     _lastTouchY: 0,
@@ -53,6 +55,7 @@ export const PdfViewer = {
     _animId: null,
     _lastTapTime: 0,
     _resizeTimer: null,
+    _renderedViewportWidth: 0,
 
     init() {
         const viewport = document.getElementById('pdf-viewport');
@@ -90,6 +93,7 @@ export const PdfViewer = {
                 const p = e.touches[0];
                 this._touchStartX = p.clientX;
                 this._touchStartY = p.clientY;
+                this._maxTouchMoveDist = 0;
                 this._startX = this.x;
                 this._startY = this.y;
                 this._lastTouchY = p.clientY;
@@ -131,6 +135,7 @@ export const PdfViewer = {
                 const p = e.touches[0];
                 const dx = p.clientX - this._touchStartX;
                 const dy = p.clientY - this._touchStartY;
+                this._maxTouchMoveDist = Math.max(this._maxTouchMoveDist, Math.hypot(dx, dy));
 
                 if (this.scale > 1.05) {
                     // Zoom actif : navigation libre 2D (pan horizontal et vertical)
@@ -191,25 +196,79 @@ export const PdfViewer = {
                     this.snapToBounds(true);
                 }
 
-                // Détection double-tap (standard universel mobile)
+                // Détection double-tap (standard universel mobile, uniquement si aucun glissement)
                 const now = performance.now();
-                if (now - this._lastTapTime < 320) {
-                    const rect = viewport.getBoundingClientRect();
-                    const tapX = (this._touchStartX || (viewport.clientWidth / 2)) - rect.left;
-                    const tapY = (this._touchStartY || (viewport.clientHeight / 2)) - rect.top;
-                    this.handleDoubleTap(tapX, tapY);
+                if (this._maxTouchMoveDist < 12) {
+                    if (now - this._lastTapTime < 320) {
+                        const rect = viewport.getBoundingClientRect();
+                        const tapX = (this._touchStartX || (viewport.clientWidth / 2)) - rect.left;
+                        const tapY = (this._touchStartY || (viewport.clientHeight / 2)) - rect.top;
+                        this.handleDoubleTap(tapX, tapY);
+                        this._lastTapTime = 0;
+                    } else {
+                        this._lastTapTime = now;
+                    }
+                } else {
+                    this._lastTapTime = 0;
                 }
-                this._lastTapTime = now;
             }
         };
 
         viewport.addEventListener('touchend', handleTouchEnd, { passive: true });
         viewport.addEventListener('touchcancel', handleTouchEnd, { passive: true });
 
+        // Glissement souris (Desktop)
+        viewport.addEventListener('mousedown', (e) => {
+            if (!this.pdfDoc || e.button !== 0) return;
+            if (e.target && e.target.closest && e.target.closest('button, a')) return;
+            if (this._animId) {
+                cancelAnimationFrame(this._animId);
+                this._animId = null;
+            }
+            const wrapper = document.getElementById('pdf-pages-wrapper');
+            if (wrapper) wrapper.style.transition = 'none';
+            this._isMouseDragging = true;
+            this._touchStartX = e.clientX;
+            this._touchStartY = e.clientY;
+            this._startX = this.x;
+            this._startY = this.y;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!this._isMouseDragging || !this.pdfDoc) return;
+            const dx = e.clientX - this._touchStartX;
+            const dy = e.clientY - this._touchStartY;
+            if (this.scale > 1.05) {
+                this.x = this._startX + dx;
+            } else {
+                this.x = this.getCenteredX();
+            }
+            this.y = this._startY + dy;
+            this.applyTransform();
+        });
+
+        const endMouseDrag = () => {
+            if (!this._isMouseDragging) return;
+            this._isMouseDragging = false;
+            this.snapToBounds(true);
+        };
+        window.addEventListener('mouseup', endMouseDrag);
+        window.addEventListener('blur', endMouseDrag);
+
         // Molette souris / Trackpad (Desktop & Mac)
         viewport.addEventListener('wheel', (e) => {
             if (!this.pdfDoc) return;
             if (e.cancelable) e.preventDefault();
+
+            let deltaX = e.deltaX || 0;
+            let deltaY = e.deltaY || 0;
+            if (e.deltaMode === 1) {
+                deltaX *= 32;
+                deltaY *= 32;
+            } else if (e.deltaMode === 2) {
+                deltaX *= viewport.clientWidth || window.innerWidth;
+                deltaY *= viewport.clientHeight || window.innerHeight;
+            }
 
             const rect = viewport.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
@@ -217,7 +276,7 @@ export const PdfViewer = {
 
             if (e.ctrlKey || e.metaKey) {
                 // Pinch sur pavé tactile
-                const factor = 1 - e.deltaY * 0.01;
+                const factor = 1 - deltaY * 0.01;
                 const targetScale = Math.max(1.0, Math.min(4.0, this.scale * factor));
                 const Px = (mouseX - this.x) / this.scale;
                 const Py = (mouseY - this.y) / this.scale;
@@ -228,8 +287,8 @@ export const PdfViewer = {
                 this.snapToBounds(false);
             } else {
                 // Molette de défilement
-                this.y -= e.deltaY;
-                if (e.deltaX) this.x -= e.deltaX;
+                this.y -= deltaY;
+                if (deltaX) this.x -= deltaX;
                 this.snapToBounds(false);
             }
         }, { passive: false });
@@ -440,10 +499,6 @@ export const PdfViewer = {
 
                     const spinner = document.getElementById('pdf-loading-spinner');
                     if (spinner) spinner.classList.add('hidden');
-
-                    if (AppState.isPdfModalOpen) {
-                        this.resetZoom();
-                    }
                 }
             } catch (err) {
                 console.warn('[PdfViewer] Préchargement en arrière-plan :', err.message);
@@ -462,15 +517,38 @@ export const PdfViewer = {
         const effectiveSlug = this.getEffectiveSlug(slug);
         const targetLang = lang || (typeof I18n !== 'undefined' ? I18n.currentLang : 'fr') || 'fr';
         const wrapper = document.getElementById('pdf-pages-wrapper');
+        const viewportEl = document.getElementById('pdf-viewport');
         const spinner = document.getElementById('pdf-loading-spinner');
         const statusEl = document.getElementById('pdf-loading-status');
 
-        // Cas 1 : Document déjà préchargé et pages déjà dans le DOM -> affichage immédiat 0ms
+        // Cas 1 : Préchargement identique déjà en cours -> ne jamais lancer un second rendu concurrent
+        if (this._isPreloading && this._preloadPromise && this._targetPreloadSlug === effectiveSlug && this._targetPreloadLang === targetLang) {
+            const hasFirstPage = wrapper && wrapper.querySelectorAll('canvas').length > 0;
+            if (hasFirstPage) {
+                if (spinner) spinner.classList.add('hidden');
+            } else {
+                if (spinner) spinner.classList.remove('hidden');
+                if (statusEl) statusEl.textContent = (typeof I18n !== 'undefined' && I18n.t) ? I18n.t('pdf_loading') : "Chargement du guide de bienvenue...";
+            }
+            await this._preloadPromise;
+            if (this.pdfDoc && this.loadedSlug === effectiveSlug && this.loadedLang === targetLang) {
+                const renderedCount = wrapper ? wrapper.querySelectorAll('canvas').length : 0;
+                if (!wrapper || renderedCount < 1) {
+                    await this.renderAllPages();
+                } else if (viewportEl && Math.abs((viewportEl.clientWidth || 0) - (this._renderedViewportWidth || 0)) > 20) {
+                    await this.renderAllPages();
+                }
+                if (spinner) spinner.classList.add('hidden');
+                return;
+            }
+        }
+
+        // Cas 2 : Document déjà préchargé et pages déjà dans le DOM -> affichage immédiat 0ms
         if (this.pdfDoc && this.loadedSlug === effectiveSlug && this.loadedLang === targetLang && wrapper) {
             const renderedCount = wrapper.querySelectorAll('canvas').length;
-            if (renderedCount > 0) {
+            const widthChanged = viewportEl && Math.abs((viewportEl.clientWidth || 0) - (this._renderedViewportWidth || 0)) > 20;
+            if (renderedCount > 0 && !widthChanged) {
                 if (spinner) spinner.classList.add('hidden');
-                this.resetZoom();
                 if (renderedCount < this.pdfDoc.numPages) {
                     const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
                     for (let i = renderedCount + 1; i <= this.pdfDoc.numPages; i++) {
@@ -481,22 +559,19 @@ export const PdfViewer = {
                 }
                 return;
             }
-        }
-
-        // Cas 2 : Préchargement en cours en arrière-plan -> on attend sa résolution
-        if (this._isPreloading && this._preloadPromise) {
-            if (spinner) spinner.classList.remove('hidden');
-            if (statusEl) statusEl.textContent = (typeof I18n !== 'undefined' && I18n.t) ? I18n.t('pdf_loading') : "Chargement du guide de bienvenue...";
-            await this._preloadPromise;
-            if (this.pdfDoc && this.loadedSlug === effectiveSlug && this.loadedLang === targetLang) {
-                const renderedCount = wrapper ? wrapper.querySelectorAll('canvas').length : 0;
-                if (!wrapper || renderedCount < 1) {
-                    await this.renderAllPages();
-                }
+            if (widthChanged) {
+                await this.renderAllPages();
                 if (spinner) spinner.classList.add('hidden');
-                this.resetZoom();
                 return;
             }
+        }
+
+        // Cas 3 : Autre préchargement en cours -> annulation propre avant chargement direct
+        if (this._isPreloading && this._preloadPromise) {
+            this.cancelCurrentRenders();
+            this._preloadSeq = (this._preloadSeq || 0) + 1;
+            this._isPreloading = false;
+            this._preloadPromise = null;
         }
 
         // Cas 3 : Chargement direct (accès direct par lien profond ou premier chargement non préchargé)
@@ -572,7 +647,9 @@ export const PdfViewer = {
             if (statusEl) statusEl.textContent = "Impossible de charger le livret. Veuillez vérifier votre connexion.";
         } finally {
             if (spinner) spinner.classList.add('hidden');
-            this.resetZoom();
+            if (!this._isDragging && !this._isPinching && !this._isMouseDragging && !this._animId) {
+                this.snapToBounds(false);
+            }
         }
     },
 
@@ -634,6 +711,7 @@ export const PdfViewer = {
 
         // Largeur disponible calculée pour un ajustement Fit-to-Width exact
         const viewportWidth = (viewportEl.clientWidth > 100) ? viewportEl.clientWidth : window.innerWidth;
+        this._renderedViewportWidth = viewportEl.clientWidth || viewportWidth;
         const availableWidth = Math.max(viewportWidth - 16, 260);
 
         // Analyse de la première page pour déterminer le ratio natif exact
@@ -665,9 +743,9 @@ export const PdfViewer = {
             await this.renderSinglePage(page, i, this.baseScale, dpr, wrapper);
         }
 
-        // Calage final propre une fois toutes les pages en place
+        // Calage final propre une fois toutes les pages en place (sans interrompre un geste en cours)
         if (spinner) spinner.classList.add('hidden');
-        if (!seq || this._preloadSeq === seq) {
+        if ((!seq || this._preloadSeq === seq) && !this._isDragging && !this._isPinching && !this._isMouseDragging && !this._animId) {
             this.snapToBounds(false);
         }
     },
@@ -717,6 +795,19 @@ export const PdfViewer = {
         this.scale = 1.0;
         this.x = this.getCenteredX();
         this.snapToBounds(true);
+    },
+
+    resetScroll() {
+        if (this._animId) {
+            cancelAnimationFrame(this._animId);
+            this._animId = null;
+        }
+        this.scale = 1.0;
+        this.x = this.getCenteredX();
+        this.y = 0;
+        const wrapper = document.getElementById('pdf-pages-wrapper');
+        if (wrapper) wrapper.style.transition = 'none';
+        this.applyTransform();
     },
 
     destroy() {

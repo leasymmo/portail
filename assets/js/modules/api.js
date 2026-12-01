@@ -5,7 +5,7 @@
  * ==============================================================================
  */
 
-import { BASE_PATH } from './router.js?v=12.5';
+import { BASE_PATH } from './router.js';
 
 export const ApiService = {
     async fetchRouteData(slug, reservationId = '') {

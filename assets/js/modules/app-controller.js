@@ -5,17 +5,17 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
-import { Utils } from './utils.js?v=12.5';
-import { I18n } from './i18n.js?v=12.5';
-import { Router } from './router.js?v=12.5';
-import { ApiService } from './api.js?v=12.5';
-import { PropertyRenderer, ListRenderer } from './renderer.js?v=12.5';
-import { ModalManager } from './modals.js?v=12.5';
-import { ScrollManager } from './scroll.js?v=12.5';
-import { PdfViewer } from './pdf-viewer.js?v=12.5';
-import { SheetGestureController, TabGestureController } from './gestures.js?v=12.5';
-import { PwaManager } from './pwa.js?v=12.5';
+import { AppState } from './state.js';
+import { Utils } from './utils.js';
+import { I18n } from './i18n.js';
+import { Router } from './router.js';
+import { ApiService } from './api.js';
+import { PropertyRenderer, ListRenderer } from './renderer.js';
+import { ModalManager } from './modals.js';
+import { ScrollManager } from './scroll.js';
+import { PdfViewer } from './pdf-viewer.js';
+import { SheetGestureController, TabGestureController } from './gestures.js';
+import { PwaManager } from './pwa.js';
 
 export const AppController = {
     async load() {

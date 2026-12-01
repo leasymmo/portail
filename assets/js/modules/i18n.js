@@ -5,8 +5,8 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
-import { Utils } from './utils.js?v=12.5';
+import { AppState } from './state.js';
+import { Utils } from './utils.js';
 
 export const I18n = {
     currentLang: 'fr',

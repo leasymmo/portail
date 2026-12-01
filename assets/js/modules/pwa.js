@@ -5,8 +5,8 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
-import { BASE_PATH } from './router.js?v=12.5';
+import { AppState } from './state.js';
+import { BASE_PATH } from './router.js';
 
 export const PwaManager = {
     deferredPrompt: null,

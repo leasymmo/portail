@@ -5,12 +5,12 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
-import { Utils } from './utils.js?v=12.5';
-import { I18n } from './i18n.js?v=12.5';
-import { ScrollManager } from './scroll.js?v=12.5';
-import { Router } from './router.js?v=12.5';
-import { PdfViewer } from './pdf-viewer.js?v=12.5';
+import { AppState } from './state.js';
+import { Utils } from './utils.js';
+import { I18n } from './i18n.js';
+import { ScrollManager } from './scroll.js';
+import { Router } from './router.js';
+import { PdfViewer } from './pdf-viewer.js';
 
 export const ModalManager = {
     // --- MODALE PDF ---
@@ -65,6 +65,7 @@ export const ModalManager = {
             // Réinitialise le défilement du conteneur en haut de page
             const container = document.getElementById('pdf-viewport');
             if (container) container.scrollTop = 0;
+            PdfViewer.resetScroll();
         }
 
         // Rendu vectoriel via PDF.js (fit-to-width parfait & zoom de contenu)

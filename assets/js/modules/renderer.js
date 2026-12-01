@@ -5,13 +5,13 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
-import { Utils } from './utils.js?v=12.5';
-import { I18n } from './i18n.js?v=12.5';
-import { ScrollManager } from './scroll.js?v=12.5';
-import { Router, BASE_PATH } from './router.js?v=12.5';
-import { ModalManager } from './modals.js?v=12.5';
-import { PdfViewer } from './pdf-viewer.js?v=12.5';
+import { AppState } from './state.js';
+import { Utils } from './utils.js';
+import { I18n } from './i18n.js';
+import { ScrollManager } from './scroll.js';
+import { Router, BASE_PATH } from './router.js';
+import { ModalManager } from './modals.js';
+import { PdfViewer } from './pdf-viewer.js';
 
 // 8. RENDU DE L'INTERFACE UTILISATEUR (UI RENDERERS)
 // -----------------------------------------------------------------------------

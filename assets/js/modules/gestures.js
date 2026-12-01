@@ -5,7 +5,7 @@
  * ==============================================================================
  */
 
-import { AppState } from './state.js?v=12.5';
+import { AppState } from './state.js';
 
 export const SheetGestureController = {
     init() {
@@ -52,6 +52,10 @@ export const SheetGestureController = {
 
         const onStart = (clientX, clientY, target, pointerId = null) => {
             if (!overlay.classList.contains('open')) return false;
+
+            if (target && target.closest && target.closest('#pdf-viewport')) {
+                return false;
+            }
 
             const rect = sheet.getBoundingClientRect();
             const inTopZone = (clientY - rect.top) <= 80;
