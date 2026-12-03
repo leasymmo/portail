@@ -758,51 +758,29 @@ export const ModalManager = {
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
         // Sur mobile, Instagram en target="_blank" ouvre souvent un onglet navigateur au lieu de l'app native :
-        // on passe par l'intent Android (avec repli navigateur natif) ou le deep link iOS instagram://
+        // - Android (tous navigateurs, Firefox inclus) : intent:// avec fallback navigateur natif sans polluer l'onglet
+        // - iOS Safari / PWA : navigation directe HTTPS (Universal Link)
+        // - iOS navigateurs tiers (Firefox/Chrome/Edge iOS) : window.open instagram:// pour ne pas remplacer l'onglet du portail
         if (isMobile && safeHref.includes('instagram.com')) {
             if (e && e.preventDefault) e.preventDefault();
 
-            if (isAndroid && !/firefox/i.test(ua)) {
+            if (isAndroid) {
                 const intentPath = safeHref.replace(/^https?:\/\//i, '');
                 const fallback = encodeURIComponent(safeHref);
                 window.location.href = `intent://${intentPath}#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=${fallback};end`;
                 return;
             }
 
-            let appOpened = false;
-            let fallbackTimer = null;
-            const cleanup = () => {
-                appOpened = true;
-                if (fallbackTimer) {
-                    clearTimeout(fallbackTimer);
-                    fallbackTimer = null;
+            const isThirdPartyIosBrowser = /fxios|crios|edgios|opios/i.test(ua);
+            if (isThirdPartyIosBrowser) {
+                const opened = window.open('instagram://user?username=carredhotes', '_blank');
+                if (!opened) {
+                    window.open(safeHref, '_blank');
                 }
-                window.removeEventListener('pagehide', cleanup);
-                window.removeEventListener('blur', cleanup);
-                document.removeEventListener('visibilitychange', onVisibilityChange);
-            };
-            const onVisibilityChange = () => {
-                if (document.hidden) cleanup();
-            };
+                return;
+            }
 
-            window.addEventListener('pagehide', cleanup);
-            window.addEventListener('blur', cleanup);
-            document.addEventListener('visibilitychange', onVisibilityChange);
-
-            fallbackTimer = setTimeout(() => {
-                window.removeEventListener('pagehide', cleanup);
-                window.removeEventListener('blur', cleanup);
-                document.removeEventListener('visibilitychange', onVisibilityChange);
-                if (!appOpened && !document.hidden) {
-                    if (isStandalone) {
-                        window.open(safeHref, '_blank');
-                    } else {
-                        window.location.href = safeHref;
-                    }
-                }
-            }, 1500);
-
-            window.location.href = 'instagram://user?username=carredhotes';
+            window.location.href = safeHref;
             return;
         }
 
