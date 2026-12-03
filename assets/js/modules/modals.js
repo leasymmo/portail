@@ -11,9 +11,11 @@ import { I18n } from './i18n.js';
 import { ScrollManager } from './scroll.js';
 import { Router } from './router.js';
 import { PdfViewer } from './pdf-viewer.js';
+import { VideoPlayer } from './video-player.js';
 
 export const ModalManager = {
     _pdfCloseTimer: null,
+    _videoCloseTimer: null,
 
     // --- MODALE PDF ---
     openPdf(lang = null, updateUrl = true) {
@@ -122,6 +124,10 @@ export const ModalManager = {
     openVideo(video, updateUrl = true) {
         const modal = document.getElementById('modal-video');
         if (!modal) return;
+        if (this._videoCloseTimer) {
+            clearTimeout(this._videoCloseTimer);
+            this._videoCloseTimer = null;
+        }
         const titleEl = document.getElementById('video-modal-title');
         const subtitleEl = document.getElementById('video-modal-subtitle');
         const iconEl = document.getElementById('video-modal-icon');
@@ -133,9 +139,8 @@ export const ModalManager = {
         iconEl.textContent = video.icon || '💡';
         extLink.href = Utils.safeUrl(video.video_url);
 
+        const stageContainer = document.getElementById('video-modal-stage-container');
         const iframe = document.getElementById('video-iframe');
-        const player = document.getElementById('custom-video-player');
-        const source = document.getElementById('custom-video-source');
 
         // Réinitialise tout style restant
         modal.classList.remove('is-closing');
@@ -163,10 +168,8 @@ export const ModalManager = {
 
         if (Utils.isGoogleDriveUrl(video.video_url)) {
             const embedUrl = Utils.getGoogleDriveEmbedUrl(video.video_url);
-            if (player) {
-                player.pause();
-                player.classList.add('hidden');
-            }
+            if (stageContainer) stageContainer.classList.add('is-iframe-mode');
+            VideoPlayer.reset();
             if (iframe) {
                 iframe.classList.remove('hidden');
                 requestAnimationFrame(() => {
@@ -174,16 +177,12 @@ export const ModalManager = {
                 });
             }
         } else {
+            if (stageContainer) stageContainer.classList.remove('is-iframe-mode');
             if (iframe) {
                 iframe.src = '';
                 iframe.classList.add('hidden');
             }
-            if (player && source) {
-                source.src = Utils.safeUrl(video.video_url);
-                player.load();
-                player.classList.remove('hidden');
-                player.play().catch(() => {});
-            }
+            VideoPlayer.load(video.video_url);
         }
 
         if (updateUrl) {
@@ -195,6 +194,10 @@ export const ModalManager = {
     closeVideo(immediate = false) {
         const modal = document.getElementById('modal-video');
         if (!modal) return;
+        if (this._videoCloseTimer) {
+            clearTimeout(this._videoCloseTimer);
+            this._videoCloseTimer = null;
+        }
 
         AppState.isVideoModalOpen = false;
         ScrollManager.unlock();
@@ -204,19 +207,22 @@ export const ModalManager = {
             player.pause();
         }
 
-        if (immediate || !modal.classList.contains('open')) {
-            modal.classList.remove('open', 'is-active', 'is-closing');
-            modal.setAttribute('aria-hidden', 'true');
+        const cleanupMedia = () => {
+            const stageContainer = document.getElementById('video-modal-stage-container');
+            if (stageContainer) stageContainer.classList.remove('is-iframe-mode');
             const iframe = document.getElementById('video-iframe');
             if (iframe) {
                 iframe.src = '';
                 iframe.classList.add('hidden');
             }
-            if (player) {
-                player.currentTime = 0;
-                player.classList.add('hidden');
-            }
+            VideoPlayer.reset();
             Router.setUrl(AppState.currentSlug, AppState.currentActiveTab);
+        };
+
+        if (immediate || !modal.classList.contains('open')) {
+            modal.classList.remove('open', 'is-active', 'is-closing');
+            modal.setAttribute('aria-hidden', 'true');
+            cleanupMedia();
             return;
         }
 
@@ -225,18 +231,10 @@ export const ModalManager = {
         modal.classList.add('is-closing');
         modal.setAttribute('aria-hidden', 'true');
 
-        setTimeout(() => {
+        this._videoCloseTimer = setTimeout(() => {
+            this._videoCloseTimer = null;
             modal.classList.remove('is-closing', 'is-active');
-            const iframe = document.getElementById('video-iframe');
-            if (iframe) {
-                iframe.src = '';
-                iframe.classList.add('hidden');
-            }
-            if (player) {
-                player.currentTime = 0;
-                player.classList.add('hidden');
-            }
-            Router.setUrl(AppState.currentSlug, AppState.currentActiveTab);
+            cleanupMedia();
         }, 360);
     },
 

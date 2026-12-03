@@ -138,6 +138,16 @@ export const I18n = {
             pdf_loading: "Chargement du guide de bienvenue...",
             pdf_close: "Fermer",
             video_modal_title: "Vidéo explicative",
+            video_play: "Lecture",
+            video_pause: "Pause",
+            video_rewind: "Reculer de 10 secondes",
+            video_forward: "Avancer de 10 secondes",
+            video_mute: "Couper le son",
+            video_unmute: "Activer le son",
+            video_fullscreen: "Plein écran",
+            video_exit_fullscreen: "Quitter le plein écran",
+            video_seek_label: "Position de lecture",
+            video_error_msg: "Impossible de lire la vidéo dans le lecteur intégré.",
             booking_modal_title: "Réservez votre prochain séjour",
             booking_modal_subtitle: "Conciergerie Carré d'Hôtes · Réservation directe",
             booking_spinner: "Chargement du moteur de recherche...",
@@ -344,6 +354,16 @@ export const I18n = {
             pdf_loading: "Loading welcome guide...",
             pdf_close: "Close",
             video_modal_title: "Tutorial video",
+            video_play: "Play",
+            video_pause: "Pause",
+            video_rewind: "Rewind 10 seconds",
+            video_forward: "Forward 10 seconds",
+            video_mute: "Mute",
+            video_unmute: "Unmute",
+            video_fullscreen: "Fullscreen",
+            video_exit_fullscreen: "Exit fullscreen",
+            video_seek_label: "Playback position",
+            video_error_msg: "Unable to play this video in the embedded player.",
             booking_modal_title: "Book your next stay",
             booking_modal_subtitle: "Carré d'Hôtes Concierge · Direct booking",
             booking_spinner: "Loading search engine...",
@@ -513,5 +533,9 @@ export const I18n = {
             const translation = this.t(key);
             if (translation) el.title = translation;
         });
+
+        if (window.VideoPlayer && window.VideoPlayer.updateLabels) {
+            window.VideoPlayer.updateLabels();
+        }
     }
 };

@@ -6,7 +6,7 @@
  * - API (api.php) : Network-First avec fallback Cache (consultation hors-ligne des guides)
  */
 
-const CACHE_VERSION = 'cdh-portail-v3.6.9';
+const CACHE_VERSION = 'cdh-portail-v3.7.0';
 const CACHE_NAME_STATIC = `${CACHE_VERSION}-static`;
 const CACHE_NAME_API = `${CACHE_VERSION}-api`;
 
@@ -18,8 +18,8 @@ const SCOPE_PATH = new URL(self.registration.scope).pathname.replace(/\/?$/, '/'
 const PRECACHE_ASSETS = [
     SCOPE_PATH,
     SCOPE_PATH + 'index.html',
-    SCOPE_PATH + 'assets/css/custom.css?v=12.5',
-    SCOPE_PATH + 'assets/js/app.js?v=13.3',
+    SCOPE_PATH + 'assets/css/custom.css?v=12.6',
+    SCOPE_PATH + 'assets/js/app.js?v=13.4',
     SCOPE_PATH + 'assets/js/modules/state.js',
     SCOPE_PATH + 'assets/js/modules/utils.js',
     SCOPE_PATH + 'assets/js/modules/i18n.js',
@@ -29,6 +29,7 @@ const PRECACHE_ASSETS = [
     SCOPE_PATH + 'assets/js/modules/api.js',
     SCOPE_PATH + 'assets/js/modules/gestures.js',
     SCOPE_PATH + 'assets/js/modules/pdf-viewer.js',
+    SCOPE_PATH + 'assets/js/modules/video-player.js',
     SCOPE_PATH + 'assets/js/modules/modals.js',
     SCOPE_PATH + 'assets/js/modules/renderer.js',
     SCOPE_PATH + 'assets/js/modules/pwa.js',
