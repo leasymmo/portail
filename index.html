@@ -78,7 +78,7 @@
     </script>
 
     <!-- Styles de la charte Carré d'Hôtes & Dark Mode -->
-    <link rel="stylesheet" href="assets/css/custom.css?v=12.6">
+    <link rel="stylesheet" href="assets/css/custom.css?v=12.7">
 
     <!-- Détection précoce du thème, PWA Standalone & restauration du logement -->
     <script>
@@ -832,8 +832,8 @@
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" 
                         allowfullscreen></iframe>
 
-                <!-- CAS B : Lecteur Vidéo Personnalisé HTML5 pour Cloudflare R2 / MP4 (Contrôles tactiles surélevés) -->
-                <div id="custom-video-wrapper" class="video-custom-wrapper hidden">
+                <!-- CAS B : Lecteur Vidéo Personnalisé HTML5 pour Cloudflare R2 / MP4 (Overlay transparent & contrôles surélevés) -->
+                <div id="custom-video-wrapper" class="video-custom-wrapper is-controls-visible hidden">
                     <div id="video-stage" class="video-stage">
                         <video id="custom-video-player" class="video-element" playsinline webkit-playsinline preload="metadata">
                             <source id="custom-video-source" src="" type="video/mp4">
@@ -843,13 +843,6 @@
                         <!-- Indicateur de chargement vidéo -->
                         <div id="video-loading-spinner" class="video-loading-spinner hidden" aria-hidden="true">
                             <div class="w-10 h-10 border-[3px] border-gold/25 border-t-gold rounded-full animate-spin"></div>
-                        </div>
-
-                        <!-- Bouton Lecture central visible lorsque la vidéo est en pause -->
-                        <div id="video-center-play-btn" class="video-center-play" aria-hidden="true">
-                            <svg class="w-8 h-8 ml-1 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M8 5.14v14l11-7-11-7z"/>
-                            </svg>
                         </div>
 
                         <!-- Message d'erreur de lecture avec lien de secours -->
@@ -864,7 +857,17 @@
                         </div>
                     </div>
 
-                    <!-- Barre de contrôles surélevée (barre de progression au-dessus des boutons) -->
+                    <!-- Bouton Lecture/Pause central en surimpression -->
+                    <button type="button" id="video-center-play-btn" class="video-center-play" title="Lecture" aria-label="Lecture">
+                        <svg id="video-center-icon-play" class="w-8 h-8 ml-1 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M8 5.14v14l11-7-11-7z"/>
+                        </svg>
+                        <svg id="video-center-icon-pause" class="w-8 h-8 text-white hidden" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Barre de contrôles en transparence par-dessus la vidéo (surélevée en bas) -->
                     <div id="video-controls-dock" class="video-controls-dock" onclick="event.stopPropagation()">
                         <div class="video-controls-inner">
                             <!-- Barre de progression tactile surélevée -->
@@ -885,23 +888,16 @@
 
                             <!-- Boutons de contrôle larges et espacés -->
                             <div class="video-buttons-row">
-                                <button type="button" id="video-btn-mute" class="video-ctrl-btn" title="Couper le son" aria-label="Couper le son">
-                                    <svg id="video-icon-volume" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
-                                    </svg>
-                                    <svg id="video-icon-muted" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
-                                    </svg>
+                                <button type="button" id="video-btn-speed" class="video-ctrl-btn video-ctrl-speed" title="Vitesse de lecture" aria-label="Vitesse de lecture">
+                                    <span id="video-speed-label" class="video-speed-label">1×</span>
                                 </button>
 
                                 <button type="button" id="video-btn-rewind" class="video-ctrl-btn video-ctrl-skip" title="Reculer de 10 secondes" aria-label="Reculer de 10 secondes">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12.5 8.5L9 5l3.5-3.5"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 5H13a7 7 0 11-6.71 9"/>
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 32 32" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.34 12A10 10 0 1 0 14.5 7.11"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M18 4l-3.5 3.11L18 10.2"/>
+                                        <text x="16" y="18.2" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui, -apple-system, sans-serif">10</text>
                                     </svg>
-                                    <span class="video-skip-badge">10</span>
                                 </button>
 
                                 <button type="button" id="video-btn-play" class="video-ctrl-btn-primary" title="Lecture" aria-label="Lecture">
@@ -914,11 +910,11 @@
                                 </button>
 
                                 <button type="button" id="video-btn-forward" class="video-ctrl-btn video-ctrl-skip" title="Avancer de 10 secondes" aria-label="Avancer de 10 secondes">
-                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.5 8.5L15 5l-3.5-3.5"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.5 5H11a7 7 0 106.71 9"/>
+                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 32 32" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M24.66 12A10 10 0 1 1 17.5 7.11"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 4l3.5 3.11L14 10.2"/>
+                                        <text x="16" y="18.2" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui, -apple-system, sans-serif">10</text>
                                     </svg>
-                                    <span class="video-skip-badge">10</span>
                                 </button>
 
                                 <button type="button" id="video-btn-fullscreen" class="video-ctrl-btn" title="Plein écran" aria-label="Plein écran">
@@ -1662,6 +1658,6 @@
     <!-- =================================================================== -->
     <!-- SCRIPT APPLICATION & PWA (MODULAIRE, OPTIMISÉ & EN CACHE SW)        -->
     <!-- =================================================================== -->
-    <script type="module" src="assets/js/app.js?v=13.4"></script>
+    <script type="module" src="assets/js/app.js?v=13.5"></script>
 </body>
 </html>

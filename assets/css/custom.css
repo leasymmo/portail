@@ -969,16 +969,14 @@ html.dark .booking-full-container {
     display: block !important;
 }
 
-/* Lecteur HTML5 personnalisé avec contrôles tactiles surélevés */
+/* Lecteur HTML5 personnalisé avec overlay transparent & contrôles tactiles surélevés */
 .video-custom-wrapper {
-    flex: 1 1 0%;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    display: flex;
-    flex-direction: column;
     background-color: #000000;
-    position: relative;
+    overflow: hidden;
 }
 
 .video-custom-wrapper.hidden {
@@ -993,10 +991,10 @@ html.dark .booking-full-container {
 }
 
 .video-stage {
-    flex: 1 1 0%;
-    min-height: 0;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    position: relative;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1007,11 +1005,13 @@ html.dark .booking-full-container {
 }
 
 .video-element {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     max-width: 100%;
     max-height: 100%;
-    object-fit: contain; /* Centre harmonieusement les vidéos verticales 720x1280 */
+    object-fit: contain; /* Prend toute la hauteur de la modale pour les vidéos verticales 720x1280 */
     display: block;
     background-color: #000000;
 }
@@ -1033,27 +1033,41 @@ html.dark .booking-full-container {
 
 .video-center-play {
     position: absolute;
+    top: 50%;
+    left: 50%;
     width: 68px;
     height: 68px;
     border-radius: 9999px;
-    background: rgba(15, 23, 42, 0.72);
-    border: 2px solid rgba(186, 150, 65, 0.85);
+    background: rgba(15, 23, 42, 0.62);
+    border: 2px solid rgba(186, 150, 65, 0.88);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     display: flex;
     align-items: center;
     justify-content: center;
-    pointer-events: none;
+    cursor: pointer;
     opacity: 0;
-    transform: scale(0.88);
-    transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    z-index: 5;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.88);
+    transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 8;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.video-center-play.is-visible {
+.video-custom-wrapper.is-controls-visible .video-center-play {
     opacity: 1;
-    transform: scale(1);
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.video-custom-wrapper.has-error .video-center-play {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.video-center-play:active {
+    transform: translate(-50%, -50%) scale(0.92) !important;
 }
 
 .video-error-state {
@@ -1065,28 +1079,46 @@ html.dark .booking-full-container {
     justify-content: center;
     padding: 1.5rem;
     background-color: rgba(15, 23, 42, 0.92);
-    z-index: 6;
+    z-index: 12;
 }
 
 .video-error-state.hidden {
     display: none !important;
 }
 
-/* Barre de contrôles dédiée et surélevée (évite le déclenchement du multitâche smartphone) */
+/* Barre de contrôles transparente en surimpression (surélevée au-dessus du geste multitâche) */
 .video-controls-dock {
-    flex-shrink: 0;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
     width: 100%;
-    background: linear-gradient(180deg, #101726 0%, #0b101b 100%);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 8px 18px calc(22px + env(safe-area-inset-bottom, 0px)) 18px;
+    background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.86) 0%,
+        rgba(0, 0, 0, 0.62) 55%,
+        rgba(0, 0, 0, 0.22) 82%,
+        rgba(0, 0, 0, 0) 100%
+    );
+    padding: 28px 18px calc(26px + env(safe-area-inset-bottom, 0px)) 18px;
     z-index: 10;
     user-select: none;
     -webkit-user-select: none;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.video-custom-wrapper.is-controls-visible .video-controls-dock {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
 }
 
 @media (min-width: 768px) {
     .video-controls-dock {
-        padding: 10px 24px 18px 24px;
+        padding: 32px 24px 20px 24px;
     }
 }
 
@@ -1128,7 +1160,7 @@ html.dark .booking-full-container {
     width: 100%;
     height: 6px;
     border-radius: 9999px;
-    background-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.28);
     overflow: hidden;
     pointer-events: none;
     transition: height 0.15s ease;
@@ -1145,7 +1177,7 @@ html.dark .booking-full-container {
     left: 0;
     height: 100%;
     width: 0%;
-    background-color: rgba(255, 255, 255, 0.32);
+    background-color: rgba(255, 255, 255, 0.38);
     border-radius: 9999px;
     pointer-events: none;
 }
@@ -1192,7 +1224,8 @@ html.dark .booking-full-container {
     font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: rgba(226, 232, 240, 0.88);
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
     letter-spacing: 0.01em;
 }
 
@@ -1209,24 +1242,46 @@ html.dark .booking-full-container {
     width: 46px;
     height: 46px;
     border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f8fafc;
+    background-color: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
+    transition: background-color 0.18s ease, transform 0.15s ease, border-color 0.18s ease, color 0.18s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
 .video-ctrl-btn:hover {
-    background-color: rgba(255, 255, 255, 0.16);
-    border-color: rgba(186, 150, 65, 0.5);
+    background-color: rgba(15, 23, 42, 0.78);
+    border-color: rgba(186, 150, 65, 0.6);
 }
 
 .video-ctrl-btn:active {
     transform: scale(0.92);
+}
+
+.video-ctrl-speed {
+    min-width: 48px;
+    width: auto;
+    padding: 0 10px;
+}
+
+.video-ctrl-speed.is-boosted {
+    background-color: rgba(186, 150, 65, 0.28);
+    border-color: rgba(223, 192, 113, 0.75);
+    color: #dfc071;
+}
+
+.video-speed-label {
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1;
 }
 
 .video-ctrl-btn-primary {
@@ -1234,9 +1289,9 @@ html.dark .booking-full-container {
     height: 54px;
     border-radius: 9999px;
     background: linear-gradient(135deg, #ba9641 0%, #9b7a2c 100%);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     color: #ffffff;
-    box-shadow: 0 6px 20px rgba(186, 150, 65, 0.35);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1247,7 +1302,7 @@ html.dark .booking-full-container {
 
 .video-ctrl-btn-primary:hover {
     filter: brightness(1.08);
-    box-shadow: 0 8px 24px rgba(186, 150, 65, 0.48);
+    box-shadow: 0 8px 24px rgba(186, 150, 65, 0.5);
 }
 
 .video-ctrl-btn-primary:active {
@@ -1259,19 +1314,9 @@ html.dark .booking-full-container {
     height: 46px;
 }
 
-.video-skip-badge {
-    position: absolute;
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 1;
-    color: #f8fafc;
-    margin-top: 2px;
-    pointer-events: none;
-}
-
 @media (max-height: 520px) {
     .video-controls-dock {
-        padding: 6px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+        padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
     }
     .video-controls-inner {
         gap: 4px;
@@ -1282,6 +1327,10 @@ html.dark .booking-full-container {
     .video-ctrl-btn,
     .video-ctrl-skip {
         width: 42px;
+        height: 40px;
+    }
+    .video-ctrl-speed {
+        min-width: 44px;
         height: 40px;
     }
     .video-ctrl-btn-primary {

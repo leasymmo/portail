@@ -1,14 +1,17 @@
 /**
  * ==============================================================================
- * MODULE LECTEUR VIDÉO PERSONNALISÉ (HTML5 TOUCH-FRIENDLY)
+ * MODULE LECTEUR VIDÉO PERSONNALISÉ (HTML5 OVERLAY TRANSPARENT & TACTILE)
  * Conciergerie Carré d'Hôtes - Portail Voyageurs
  * ==============================================================================
- * Conçu pour offrir des contrôles tactiles larges et une barre de progression
- * surélevée au-dessus des zones de gestes système iOS / Android (multitâche).
+ * Contrôles transparents en surimpression avec masquage automatique et
+ * barre de progression surélevée au-dessus des gestes système iOS / Android.
  */
 
 import { I18n } from './i18n.js';
 import { Utils } from './utils.js';
+
+const SPEED_STEPS = [1, 1.25, 1.5, 2];
+const AUTO_HIDE_DELAY_MS = 3000;
 
 export const VideoPlayer = {
     _initialized: false,
@@ -19,6 +22,8 @@ export const VideoPlayer = {
     _pendingSeekTime: null,
     _seekRafId: null,
     _activePointerId: null,
+    _hideTimer: null,
+    _speedIndex: 0,
 
     init() {
         if (this._initialized) return;
@@ -27,22 +32,31 @@ export const VideoPlayer = {
         const stage = document.getElementById('video-stage');
         const seekBar = document.getElementById('video-seek-bar');
         const btnPlay = document.getElementById('video-btn-play');
+        const btnCenterPlay = document.getElementById('video-center-play-btn');
         const btnRewind = document.getElementById('video-btn-rewind');
         const btnForward = document.getElementById('video-btn-forward');
-        const btnMute = document.getElementById('video-btn-mute');
+        const btnSpeed = document.getElementById('video-btn-speed');
         const btnFullscreen = document.getElementById('video-btn-fullscreen');
 
         if (!video || !stage || !seekBar) return;
         this._initialized = true;
 
-        // Clic / tap sur la scène vidéo => Lecture / Pause
+        // Clic / tap sur la vidéo => affiche ou masque les contrôles transparents
         stage.addEventListener('click', (e) => {
             if (e.target && e.target.closest('a, button')) return;
             if (!this._activeUrl) return;
-            this.togglePlay();
+            this.toggleControls();
         });
 
-        // Boutons de contrôle
+        // Bouton Play/Pause central en surimpression
+        if (btnCenterPlay) {
+            btnCenterPlay.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.togglePlay();
+            });
+        }
+
+        // Boutons de contrôle du dock inférieur
         if (btnPlay) {
             btnPlay.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -61,10 +75,10 @@ export const VideoPlayer = {
                 this.skip(10);
             });
         }
-        if (btnMute) {
-            btnMute.addEventListener('click', (e) => {
+        if (btnSpeed) {
+            btnSpeed.addEventListener('click', (e) => {
                 e.stopPropagation();
-                this.toggleMute();
+                this.cycleSpeed();
             });
         }
         if (btnFullscreen) {
@@ -92,12 +106,22 @@ export const VideoPlayer = {
             this._setLoading(false);
             this._setError(false);
             this._syncPlayState();
+            this.showControls(true);
         });
-        video.addEventListener('play', () => this._syncPlayState());
-        video.addEventListener('pause', () => this._syncPlayState());
+        video.addEventListener('play', () => {
+            this._syncPlayState();
+            this.showControls(true);
+        });
+        video.addEventListener('pause', () => {
+            this._syncPlayState();
+            if (!this._isSeeking) {
+                this.showControls(false);
+            }
+        });
         video.addEventListener('ended', () => {
             this._syncPlayState();
             this._updateProgressUI(video.duration || 0, video.duration || 0);
+            this.showControls(false);
         });
         video.addEventListener('loadedmetadata', () => {
             this._syncDuration();
@@ -110,11 +134,11 @@ export const VideoPlayer = {
             }
         });
         video.addEventListener('progress', () => this._updateBufferedUI());
-        video.addEventListener('volumechange', () => this._syncMuteState());
         video.addEventListener('error', () => {
             if (!this._activeUrl) return;
             this._setLoading(false);
             this._setError(true);
+            this.showControls(false);
         });
 
         // Synchronisation état plein écran (standard + Safari iOS)
@@ -125,8 +149,50 @@ export const VideoPlayer = {
 
         this.updateLabels();
         this._syncPlayState();
-        this._syncMuteState();
+        this._syncSpeedState();
         this._syncFullscreenState();
+    },
+
+    showControls(autoHide = true) {
+        const wrapper = document.getElementById('custom-video-wrapper');
+        const video = document.getElementById('custom-video-player');
+        if (!wrapper) return;
+
+        this._clearHideTimer();
+        wrapper.classList.add('is-controls-visible');
+
+        if (autoHide && video && !video.paused && !video.ended && !this._isSeeking) {
+            this._hideTimer = setTimeout(() => {
+                this.hideControls();
+            }, AUTO_HIDE_DELAY_MS);
+        }
+    },
+
+    hideControls() {
+        this._clearHideTimer();
+        if (this._isSeeking) return;
+        const wrapper = document.getElementById('custom-video-wrapper');
+        if (wrapper) {
+            wrapper.classList.remove('is-controls-visible');
+        }
+    },
+
+    toggleControls() {
+        const wrapper = document.getElementById('custom-video-wrapper');
+        if (!wrapper) return;
+
+        if (wrapper.classList.contains('is-controls-visible')) {
+            this.hideControls();
+        } else {
+            this.showControls(true);
+        }
+    },
+
+    _clearHideTimer() {
+        if (this._hideTimer) {
+            clearTimeout(this._hideTimer);
+            this._hideTimer = null;
+        }
     },
 
     _bindSeekEvents(seekBar, video) {
@@ -156,6 +222,7 @@ export const VideoPlayer = {
             if (!duration || !isFinite(duration)) return;
 
             this._isSeeking = true;
+            this._clearHideTimer();
             this._activePointerId = pointerId;
             this._wasPlayingBeforeSeek = !video.paused && !video.ended;
             if (this._wasPlayingBeforeSeek) {
@@ -211,6 +278,9 @@ export const VideoPlayer = {
             if (this._wasPlayingBeforeSeek) {
                 this._wasPlayingBeforeSeek = false;
                 video.play().catch(() => {});
+                this.showControls(true);
+            } else {
+                this.showControls(false);
             }
         };
 
@@ -273,6 +343,7 @@ export const VideoPlayer = {
         this._isSeeking = false;
         this._wasPlayingBeforeSeek = false;
         this._pendingSeekTime = null;
+        this._speedIndex = 0;
 
         if (errorLink) errorLink.href = safeUrl;
         this._setError(false);
@@ -280,6 +351,7 @@ export const VideoPlayer = {
         this._updateProgressUI(0, 0);
         this._resetBufferedUI();
 
+        video.playbackRate = SPEED_STEPS[0];
         source.src = this._activeUrl;
         if (/\.webm(\?|$)/i.test(this._activeUrl)) {
             source.type = 'video/webm';
@@ -292,14 +364,16 @@ export const VideoPlayer = {
         wrapper.classList.remove('hidden');
 
         this._syncPlayState();
-        this._syncMuteState();
+        this._syncSpeedState();
         this.updateLabels();
+        this.showControls(true);
 
         if (this._activeUrl) {
             video.play().catch(() => {
-                // Autoplay bloqué sans geste direct : l'overlay Play central reste visible
+                // Autoplay bloqué sans geste direct : l'overlay Play reste visible
                 this._setLoading(false);
                 this._syncPlayState();
+                this.showControls(false);
             });
         }
     },
@@ -309,27 +383,32 @@ export const VideoPlayer = {
         const video = document.getElementById('custom-video-player');
         const source = document.getElementById('custom-video-source');
 
+        this._clearHideTimer();
         this._activeUrl = '';
         this._isSeeking = false;
         this._wasPlayingBeforeSeek = false;
         this._pendingSeekTime = null;
+        this._speedIndex = 0;
 
         this._exitFullscreenIfActive();
 
         if (video) {
             video.pause();
+            video.playbackRate = SPEED_STEPS[0];
             if (source) source.removeAttribute('src');
             video.removeAttribute('src');
             video.load();
         }
         if (wrapper) {
             wrapper.classList.add('hidden');
+            wrapper.classList.add('is-controls-visible');
         }
         this._setLoading(false);
         this._setError(false);
         this._updateProgressUI(0, 0);
         this._resetBufferedUI();
         this._syncPlayState();
+        this._syncSpeedState();
     },
 
     togglePlay() {
@@ -339,8 +418,10 @@ export const VideoPlayer = {
         if (video.paused || video.ended) {
             if (video.ended) video.currentTime = 0;
             video.play().catch(() => {});
+            this.showControls(true);
         } else {
             video.pause();
+            this.showControls(false);
         }
     },
 
@@ -351,6 +432,7 @@ export const VideoPlayer = {
         const nextTime = Math.min(video.duration, Math.max(0, (video.currentTime || 0) + seconds));
         video.currentTime = nextTime;
         this._updateProgressUI(nextTime, video.duration);
+        this.showControls(true);
     },
 
     seekTo(seconds) {
@@ -360,13 +442,18 @@ export const VideoPlayer = {
         const nextTime = Math.min(video.duration, Math.max(0, seconds));
         video.currentTime = nextTime;
         this._updateProgressUI(nextTime, video.duration);
+        this.showControls(true);
     },
 
-    toggleMute() {
+    cycleSpeed() {
         const video = document.getElementById('custom-video-player');
         if (!video) return;
-        video.muted = !video.muted;
-        this._syncMuteState();
+
+        this._speedIndex = (this._speedIndex + 1) % SPEED_STEPS.length;
+        const nextSpeed = SPEED_STEPS[this._speedIndex];
+        video.playbackRate = nextSpeed;
+        this._syncSpeedState();
+        this.showControls(true);
     },
 
     toggleFullscreen() {
@@ -377,6 +464,7 @@ export const VideoPlayer = {
         const fsElement = document.fullscreenElement || document.webkitFullscreenElement;
         if (fsElement) {
             this._exitFullscreenIfActive();
+            this.showControls(true);
             return;
         }
 
@@ -389,6 +477,7 @@ export const VideoPlayer = {
         } else if (video.webkitEnterFullscreen) {
             video.webkitEnterFullscreen();
         }
+        this.showControls(true);
     },
 
     _exitFullscreenIfActive() {
@@ -410,46 +499,56 @@ export const VideoPlayer = {
 
     _setError(hasError) {
         const errorBox = document.getElementById('video-error-state');
+        const wrapper = document.getElementById('custom-video-wrapper');
         if (errorBox) {
             errorBox.classList.toggle('hidden', !hasError);
+        }
+        if (wrapper) {
+            wrapper.classList.toggle('has-error', hasError);
         }
     },
 
     _syncPlayState() {
         const video = document.getElementById('custom-video-player');
         const btnPlay = document.getElementById('video-btn-play');
+        const btnCenterPlay = document.getElementById('video-center-play-btn');
         const iconPlay = document.getElementById('video-icon-play');
         const iconPause = document.getElementById('video-icon-pause');
-        const centerPlay = document.getElementById('video-center-play-btn');
+        const centerIconPlay = document.getElementById('video-center-icon-play');
+        const centerIconPause = document.getElementById('video-center-icon-pause');
 
         const isPaused = !video || video.paused || video.ended;
 
         if (iconPlay) iconPlay.classList.toggle('hidden', !isPaused);
         if (iconPause) iconPause.classList.toggle('hidden', isPaused);
-        if (centerPlay) {
-            const hasError = document.getElementById('video-error-state') && !document.getElementById('video-error-state').classList.contains('hidden');
-            centerPlay.classList.toggle('is-visible', isPaused && !hasError);
-        }
+        if (centerIconPlay) centerIconPlay.classList.toggle('hidden', !isPaused);
+        if (centerIconPause) centerIconPause.classList.toggle('hidden', isPaused);
+
+        const label = isPaused ? I18n.t('video_play') : I18n.t('video_pause');
         if (btnPlay) {
-            const label = isPaused ? I18n.t('video_play') : I18n.t('video_pause');
             btnPlay.title = label;
             btnPlay.setAttribute('aria-label', label);
         }
+        if (btnCenterPlay) {
+            btnCenterPlay.title = label;
+            btnCenterPlay.setAttribute('aria-label', label);
+        }
     },
 
-    _syncMuteState() {
+    _syncSpeedState() {
         const video = document.getElementById('custom-video-player');
-        const btnMute = document.getElementById('video-btn-mute');
-        const iconVol = document.getElementById('video-icon-volume');
-        const iconMuted = document.getElementById('video-icon-muted');
+        const btnSpeed = document.getElementById('video-btn-speed');
+        const speedLabel = document.getElementById('video-speed-label');
 
-        const isMuted = Boolean(video && (video.muted || video.volume === 0));
-        if (iconVol) iconVol.classList.toggle('hidden', isMuted);
-        if (iconMuted) iconMuted.classList.toggle('hidden', !isMuted);
-        if (btnMute) {
-            const label = isMuted ? I18n.t('video_unmute') : I18n.t('video_mute');
-            btnMute.title = label;
-            btnMute.setAttribute('aria-label', label);
+        const rate = video && video.playbackRate ? video.playbackRate : SPEED_STEPS[this._speedIndex];
+        const formatted = `${rate}×`;
+
+        if (speedLabel) speedLabel.textContent = formatted;
+        if (btnSpeed) {
+            btnSpeed.classList.toggle('is-boosted', rate !== 1);
+            const label = `${I18n.t('video_speed')} (${formatted})`;
+            btnSpeed.title = label;
+            btnSpeed.setAttribute('aria-label', label);
         }
     },
 
@@ -543,7 +642,7 @@ export const VideoPlayer = {
             btnForward.setAttribute('aria-label', txt);
         }
         this._syncPlayState();
-        this._syncMuteState();
+        this._syncSpeedState();
         this._syncFullscreenState();
     },
 
