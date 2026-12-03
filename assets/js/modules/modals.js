@@ -757,30 +757,45 @@ export const ModalManager = {
         const isMobile = isAndroid || isIos;
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-        // Sur mobile, Instagram en target="_blank" ouvre souvent un onglet navigateur au lieu de l'app native :
-        // - Android (tous navigateurs, Firefox inclus) : intent:// avec fallback navigateur natif sans polluer l'onglet
-        // - iOS Safari / PWA : navigation directe HTTPS (Universal Link)
-        // - iOS navigateurs tiers (Firefox/Chrome/Edge iOS) : window.open instagram:// pour ne pas remplacer l'onglet du portail
-        if (isMobile && safeHref.includes('instagram.com')) {
+        let socialConfig = null;
+        if (safeHref.includes('instagram.com')) {
+            socialConfig = {
+                androidPackage: 'com.instagram.android',
+                iosSchemeUrl: 'instagram://user?username=carredhotes',
+                useUniversalLinkInSafari: true
+            };
+        } else if (safeHref.includes('facebook.com')) {
+            socialConfig = {
+                androidPackage: 'com.facebook.katana',
+                iosSchemeUrl: `fb://facewebmodal/f?href=${encodeURIComponent(safeHref)}`,
+                useUniversalLinkInSafari: false
+            };
+        }
+
+        // Sur mobile, ouverture native homogène pour Instagram & Facebook :
+        // - Android (tous navigateurs, Firefox inclus) : intent:// avec fallback navigateur natif
+        // - iOS navigateurs tiers (Firefox/Chrome/Edge iOS) : window.open scheme:// sans altérer l'onglet du portail
+        // - iOS Safari / PWA : Universal Link pour Instagram, scheme fb:// pour éviter le flash de redirection /share/
+        if (isMobile && socialConfig) {
             if (e && e.preventDefault) e.preventDefault();
 
             if (isAndroid) {
                 const intentPath = safeHref.replace(/^https?:\/\//i, '');
                 const fallback = encodeURIComponent(safeHref);
-                window.location.href = `intent://${intentPath}#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=${fallback};end`;
+                window.location.href = `intent://${intentPath}#Intent;package=${socialConfig.androidPackage};scheme=https;S.browser_fallback_url=${fallback};end`;
                 return;
             }
 
             const isThirdPartyIosBrowser = /fxios|crios|edgios|opios/i.test(ua);
             if (isThirdPartyIosBrowser) {
-                const opened = window.open('instagram://user?username=carredhotes', '_blank');
+                const opened = window.open(socialConfig.iosSchemeUrl, '_blank');
                 if (!opened) {
                     window.open(safeHref, '_blank');
                 }
                 return;
             }
 
-            window.location.href = safeHref;
+            window.location.href = socialConfig.useUniversalLinkInSafari ? safeHref : socialConfig.iosSchemeUrl;
             return;
         }
 
