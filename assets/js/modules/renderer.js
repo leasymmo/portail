@@ -56,6 +56,7 @@ export const PropertyRenderer = {
         const wifiCard = document.getElementById('prop-wifi-card');
         const bookingCard = document.getElementById('card-booking-active');
         const reviewCard = document.getElementById('card-review-active');
+        const socialCard = document.getElementById('card-social-active');
         const contactCard = document.getElementById('card-contact-active');
         const infoGrid = document.getElementById('info-cards-grid');
 
@@ -103,9 +104,13 @@ export const PropertyRenderer = {
             reviewCard.classList.add('cascade-item');
             reviewCard.style.animationDelay = '0.20s';
         }
+        if (socialCard) {
+            socialCard.classList.add('cascade-item');
+            socialCard.style.animationDelay = '0.24s';
+        }
         if (contactCard) {
             contactCard.classList.add('cascade-item');
-            contactCard.style.animationDelay = '0.24s';
+            contactCard.style.animationDelay = '0.28s';
         }
 
         if (infoGrid) {
@@ -1149,16 +1154,31 @@ export const PropertyRenderer = {
             cardReview.style.animationDelay = prop.wifi_ssid ? '0.16s' : '0.12s';
         }
 
-        // 2d. Carte Contact Anthony
+        // 2c-bis. Carte Réseaux Sociaux
+        const cardSocial = document.getElementById('card-social-active');
+        if (cardSocial) {
+            cardSocial.classList.add('cascade-item');
+            cardSocial.style.animationDelay = prop.wifi_ssid ? '0.20s' : '0.16s';
+        }
+
+        // 2d. Carte Contact Anthony (pleine largeur si nombre pair de cartes 1-col au-dessus)
         const cardContact = document.getElementById('card-contact-active');
         if (cardContact) {
             cardContact.classList.add('cascade-item');
-            cardContact.style.animationDelay = prop.wifi_ssid ? '0.20s' : '0.16s';
-            if (prop.wifi_ssid) {
-                cardContact.classList.add('sm:col-span-2');
-            } else {
-                cardContact.classList.remove('sm:col-span-2');
-            }
+            cardContact.style.animationDelay = prop.wifi_ssid ? '0.24s' : '0.20s';
+            const singleColCardIds = [
+                'card-guide-active',
+                'card-parking-active',
+                'prop-wifi-card',
+                'card-booking-active',
+                'card-review-active',
+                'card-social-active'
+            ];
+            const visibleSingleColCount = singleColCardIds.reduce((count, id) => {
+                const el = document.getElementById(id);
+                return count + (el && !el.classList.contains('hidden') ? 1 : 0);
+            }, 0);
+            cardContact.classList.toggle('sm:col-span-2', visibleSingleColCount % 2 === 0);
         }
 
         // Statut d'Anthony en direct (heure française : Vert de 8h à 22h, Rouge de 22h à 8h)

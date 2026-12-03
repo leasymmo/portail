@@ -17,6 +17,7 @@ export const AppState = {
     isBookingModalOpen: false,
     isWifiModalOpen: false,
     isReviewModalOpen: false,
+    isSocialModalOpen: false,
     isContactModalOpen: false,
     isParkingModalOpen: false,
     isReservationModalOpen: false,

@@ -517,6 +517,70 @@ export const ModalManager = {
         }, 340);
     },
 
+    // --- MODALE RÉSEAUX SOCIAUX COMPACTE ---
+    openSocial() {
+        const modal = document.getElementById('modal-social');
+        if (!modal) return;
+
+        modal.classList.remove('is-closing');
+        const sheet = modal.querySelector('.modal-sheet-compact');
+        if (sheet) {
+            sheet.style.transform = '';
+            sheet.style.transition = '';
+        }
+        modal.style.opacity = '';
+        modal.style.backgroundColor = '';
+
+        modal.classList.add('is-active');
+        void modal.offsetHeight;
+
+        requestAnimationFrame(() => {
+            modal.classList.add('open');
+            modal.classList.remove('is-active');
+            modal.setAttribute('aria-hidden', 'false');
+        });
+
+        AppState.isSocialModalOpen = true;
+        ScrollManager.lock();
+    },
+
+    closeSocial(immediate = false) {
+        const modal = document.getElementById('modal-social');
+        if (!modal) return;
+
+        AppState.isSocialModalOpen = false;
+        ScrollManager.unlock();
+
+        if (immediate || !modal.classList.contains('open')) {
+            modal.classList.remove('open', 'is-active', 'is-closing');
+            modal.setAttribute('aria-hidden', 'true');
+            const sheet = modal.querySelector('.modal-sheet-compact');
+            if (sheet) {
+                sheet.style.transform = '';
+                sheet.style.transition = '';
+            }
+            modal.style.opacity = '';
+            return;
+        }
+
+        modal.classList.add('is-closing');
+        const sheet = modal.querySelector('.modal-sheet-compact');
+        if (sheet) {
+            sheet.style.transform = 'translateY(100%)';
+        }
+        modal.style.opacity = '0';
+
+        setTimeout(() => {
+            modal.classList.remove('open', 'is-active', 'is-closing');
+            modal.setAttribute('aria-hidden', 'true');
+            if (sheet) {
+                sheet.style.transform = '';
+                sheet.style.transition = '';
+            }
+            modal.style.opacity = '';
+        }, 340);
+    },
+
     // --- MODALE CONTACT ANTHONY (TRIAGE & WHATSAPP) ---
     openContact() {
         const modal = document.getElementById('modal-contact-anthony');
@@ -682,6 +746,18 @@ export const ModalManager = {
         // gère l'ouverture sans risquer le blocage pop-up du navigateur.
     },
 
+    openSocialLink(e, url) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        const safeHref = Utils.safeUrl(url);
+        if (!safeHref) return;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+        if (isStandalone) {
+            if (e && e.preventDefault) e.preventDefault();
+            window.open(safeHref, '_blank');
+        }
+    },
+
     onBackdropClick(event, type) {
         if (!event || !event.target || event.target.classList.contains('modal-overlay')) {
             if (type === 'pdf') this.closePdf();
@@ -689,6 +765,7 @@ export const ModalManager = {
             if (type === 'booking') this.closeBooking();
             if (type === 'wifi') this.closeWifi();
             if (type === 'review') this.closeReview();
+            if (type === 'social') this.closeSocial();
             if (type === 'contact') this.closeContact();
             if (type === 'parking') this.closeParking();
             if (type === 'reservation') this.closeReservation();

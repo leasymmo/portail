@@ -252,6 +252,7 @@ export const AppController = {
                 if (AppState.isBookingModalOpen) ModalManager.closeBooking();
                 if (AppState.isWifiModalOpen) ModalManager.closeWifi();
                 if (AppState.isReviewModalOpen) ModalManager.closeReview();
+                if (AppState.isSocialModalOpen) ModalManager.closeSocial();
                 if (AppState.isContactModalOpen) ModalManager.closeContact();
                 if (AppState.isParkingModalOpen) ModalManager.closeParking();
                 if (AppState.isReservationModalOpen) ModalManager.closeReservation();
@@ -281,6 +282,10 @@ export const AppController = {
             }
             if (AppState.isReviewModalOpen) {
                 ModalManager.closeReview(true);
+                return;
+            }
+            if (AppState.isSocialModalOpen) {
+                ModalManager.closeSocial(true);
                 return;
             }
             if (AppState.isContactModalOpen) {

@@ -15,6 +15,7 @@ export const SheetGestureController = {
             { id: 'modal-booking', close: (immediate) => window.ModalManager && window.ModalManager.closeBooking(immediate) },
             { id: 'modal-wifi', close: (immediate) => window.ModalManager && window.ModalManager.closeWifi(immediate) },
             { id: 'modal-review', close: (immediate) => window.ModalManager && window.ModalManager.closeReview(immediate) },
+            { id: 'modal-social', close: (immediate) => window.ModalManager && window.ModalManager.closeSocial(immediate) },
             { id: 'modal-contact-anthony', close: (immediate) => window.ModalManager && window.ModalManager.closeContact(immediate) },
             { id: 'modal-parking', close: (immediate) => window.ModalManager && window.ModalManager.closeParking(immediate) },
             { id: 'modal-reservation', close: (immediate) => window.ModalManager && window.ModalManager.closeReservation(immediate) }
