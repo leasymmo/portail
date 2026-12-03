@@ -1031,45 +1031,6 @@ html.dark .booking-full-container {
     display: none !important;
 }
 
-.video-center-play {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 68px;
-    height: 68px;
-    border-radius: 9999px;
-    background: rgba(15, 23, 42, 0.62);
-    border: 2px solid rgba(186, 150, 65, 0.88);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    opacity: 0;
-    pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.88);
-    transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-    z-index: 8;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.video-custom-wrapper.is-controls-visible .video-center-play {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translate(-50%, -50%) scale(1);
-}
-
-.video-custom-wrapper.has-error .video-center-play {
-    opacity: 0 !important;
-    pointer-events: none !important;
-}
-
-.video-center-play:active {
-    transform: translate(-50%, -50%) scale(0.92) !important;
-}
-
 .video-error-state {
     position: absolute;
     inset: 0;

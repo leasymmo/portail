@@ -32,7 +32,6 @@ export const VideoPlayer = {
         const stage = document.getElementById('video-stage');
         const seekBar = document.getElementById('video-seek-bar');
         const btnPlay = document.getElementById('video-btn-play');
-        const btnCenterPlay = document.getElementById('video-center-play-btn');
         const btnRewind = document.getElementById('video-btn-rewind');
         const btnForward = document.getElementById('video-btn-forward');
         const btnSpeed = document.getElementById('video-btn-speed');
@@ -47,14 +46,6 @@ export const VideoPlayer = {
             if (!this._activeUrl) return;
             this.toggleControls();
         });
-
-        // Bouton Play/Pause central en surimpression
-        if (btnCenterPlay) {
-            btnCenterPlay.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.togglePlay();
-            });
-        }
 
         // Boutons de contrôle du dock inférieur
         if (btnPlay) {
@@ -499,39 +490,26 @@ export const VideoPlayer = {
 
     _setError(hasError) {
         const errorBox = document.getElementById('video-error-state');
-        const wrapper = document.getElementById('custom-video-wrapper');
         if (errorBox) {
             errorBox.classList.toggle('hidden', !hasError);
-        }
-        if (wrapper) {
-            wrapper.classList.toggle('has-error', hasError);
         }
     },
 
     _syncPlayState() {
         const video = document.getElementById('custom-video-player');
         const btnPlay = document.getElementById('video-btn-play');
-        const btnCenterPlay = document.getElementById('video-center-play-btn');
         const iconPlay = document.getElementById('video-icon-play');
         const iconPause = document.getElementById('video-icon-pause');
-        const centerIconPlay = document.getElementById('video-center-icon-play');
-        const centerIconPause = document.getElementById('video-center-icon-pause');
 
         const isPaused = !video || video.paused || video.ended;
 
         if (iconPlay) iconPlay.classList.toggle('hidden', !isPaused);
         if (iconPause) iconPause.classList.toggle('hidden', isPaused);
-        if (centerIconPlay) centerIconPlay.classList.toggle('hidden', !isPaused);
-        if (centerIconPause) centerIconPause.classList.toggle('hidden', isPaused);
 
         const label = isPaused ? I18n.t('video_play') : I18n.t('video_pause');
         if (btnPlay) {
             btnPlay.title = label;
             btnPlay.setAttribute('aria-label', label);
-        }
-        if (btnCenterPlay) {
-            btnCenterPlay.title = label;
-            btnCenterPlay.setAttribute('aria-label', label);
         }
     },
 
