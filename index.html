@@ -522,7 +522,7 @@
                         <!-- Carte 5 : Réseaux sociaux (Coulisses de la conciergerie) -->
                         <div id="card-social-active" onclick="openSocialModal()" role="button" tabindex="0"
                              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSocialModal();}"
-                             aria-label="Découvrir les coulisses de l'équipe Carré d'Hôtes sur Instagram et Facebook"
+                             aria-label="Découvrir les coulisses de l'équipe Carré d'Hôtes sur Instagram, Facebook et LinkedIn"
                              class="card-interactive cursor-pointer flex items-center justify-between p-3.5 sm:p-4 rounded-2xl group border border-[#e2e4e6] dark:border-[#38455d]">
                             <div class="flex items-center min-w-0 pr-2">
                                 <span class="w-8 h-8 sm:w-9 sm:h-9 mr-3.5 sm:mr-4 drop-shadow-xs flex-shrink-0 flex items-center justify-center text-gold" aria-hidden="true">
@@ -1217,7 +1217,7 @@
                     </div>
                     <div class="truncate">
                         <h3 id="social-modal-title" data-i18n="social_modal_title" class="text-sm font-bold text-ink dark:text-white truncate">Carré d'Hôtes en ligne</h3>
-                        <p data-i18n="social_modal_subtitle" class="text-[10px] text-ink-faint dark:text-gray-400 truncate">Instagram &amp; Facebook · @carredhotes</p>
+                        <p data-i18n="social_modal_subtitle" class="text-[10px] text-ink-faint dark:text-gray-400 truncate">Instagram, Facebook &amp; LinkedIn · @carredhotes</p>
                     </div>
                 </div>
                 <button onclick="closeSocialModal()" class="btn-close-modal flex-shrink-0" title="Fermer" aria-label="Fermer la fenêtre (ou touche Échap)" data-i18n-title="pdf_close">
@@ -1226,7 +1226,7 @@
             </div>
 
             <!-- Contenu éditorial & liens réseaux -->
-            <div class="p-5 sm:p-6 space-y-4">
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
                 <div class="text-center space-y-1.5 max-w-sm mx-auto">
                     <h4 data-i18n="social_modal_heading" class="text-base sm:text-lg font-bold text-ink dark:text-white">Derrière votre séjour, une équipe locale</h4>
                     <p data-i18n="social_modal_msg" class="text-xs sm:text-sm text-ink-soft dark:text-gray-300 leading-relaxed">
@@ -1234,7 +1234,7 @@
                     </p>
                 </div>
 
-                <!-- 2 Cartes de redirection épurées -->
+                <!-- 3 Cartes de redirection épurées -->
                 <div class="space-y-2.5">
                     <a id="btn-social-instagram"
                        href="https://www.instagram.com/carredhotes?cnvx=MWs2ZXV1YWQ4ZnZrcA%3D%3D&utm_source=qr"
@@ -1275,6 +1275,28 @@
                             <div class="min-w-0">
                                 <span data-i18n="social_facebook_title" class="text-xs sm:text-sm font-bold text-ink dark:text-white group-hover:text-gold transition block truncate">Rejoindre sur Facebook</span>
                                 <p data-i18n="social_facebook_desc" class="text-[11px] text-ink-soft dark:text-gray-300 truncate">Actualités de la conciergerie</p>
+                            </div>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-[#f3f3ec] dark:bg-[#28344c] flex items-center justify-center text-ink-faint dark:text-gray-300 group-hover:bg-gold group-hover:text-white transition flex-shrink-0 shadow-2xs" aria-hidden="true">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        </div>
+                    </a>
+
+                    <a id="btn-social-linkedin"
+                       href="https://www.linkedin.com/company/carredhotes/"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       onclick="openSocialLink(event, this.href)"
+                       class="w-full text-left p-3.5 rounded-2xl bg-[#faf9f6] dark:bg-[#1e2739] border border-[#e2e4e6] dark:border-[#38455d] flex items-center justify-between cursor-pointer hover:border-gold dark:hover:border-gold transition group">
+                        <div class="flex items-center space-x-3 min-w-0 pr-2">
+                            <div class="w-9 h-9 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0 text-gold">
+                                <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.21 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <span data-i18n="social_linkedin_title" class="text-xs sm:text-sm font-bold text-ink dark:text-white group-hover:text-gold transition block truncate">Suivre sur LinkedIn</span>
+                                <p data-i18n="social_linkedin_desc" class="text-[11px] text-ink-soft dark:text-gray-300 truncate">Actualités &amp; expertise conciergerie</p>
                             </div>
                         </div>
                         <div class="w-8 h-8 rounded-full bg-[#f3f3ec] dark:bg-[#28344c] flex items-center justify-center text-ink-faint dark:text-gray-300 group-hover:bg-gold group-hover:text-white transition flex-shrink-0 shadow-2xs" aria-hidden="true">
@@ -1648,6 +1670,6 @@
     <!-- =================================================================== -->
     <!-- SCRIPT APPLICATION & PWA (MODULAIRE, OPTIMISÉ & EN CACHE SW)        -->
     <!-- =================================================================== -->
-    <script type="module" src="assets/js/app.js?v=13.7"></script>
+    <script type="module" src="assets/js/app.js?v=13.8"></script>
 </body>
 </html>

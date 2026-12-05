@@ -763,14 +763,18 @@ export const ModalManager = {
             'facebook.com': {
                 androidPackage: 'com.facebook.katana',
                 iosSchemeUrl: 'fb://profile/61581216396002'
+            },
+            'linkedin.com': {
+                androidPackage: 'com.linkedin.android',
+                iosSchemeUrl: null
             }
         };
         const socialEntry = Object.entries(socialConfigs).find(([domain]) => safeHref.includes(domain));
         const socialConfig = socialEntry ? socialEntry[1] : null;
 
-        // Sur mobile, ouverture native homogène pour Instagram & Facebook :
+        // Sur mobile, ouverture native homogène pour Instagram, Facebook & LinkedIn :
         // - Android (tous navigateurs, Firefox inclus) : intent:// avec fallback navigateur natif
-        // - iOS navigateurs tiers (Firefox/Chrome/Edge iOS) : window.open scheme:// sans altérer l'onglet du portail
+        // - iOS navigateurs tiers (Firefox/Chrome/Edge iOS) : scheme:// si fiable, sinon ouverture directe HTTPS sans altérer l'onglet
         // - iOS Safari / PWA : navigation directe HTTPS (Universal Link vers la page canonique)
         if (isMobile && socialConfig) {
             if (e && e.preventDefault) e.preventDefault();
@@ -784,9 +788,14 @@ export const ModalManager = {
 
             const isThirdPartyIosBrowser = /fxios|crios|edgios|opios/i.test(ua);
             if (isThirdPartyIosBrowser) {
-                const opened = window.open(socialConfig.iosSchemeUrl, '_blank');
+                const opened = socialConfig.iosSchemeUrl
+                    ? window.open(socialConfig.iosSchemeUrl, '_blank')
+                    : null;
                 if (!opened) {
-                    window.open(safeHref, '_blank');
+                    const fallbackOpened = window.open(safeHref, '_blank');
+                    if (!fallbackOpened) {
+                        window.location.href = safeHref;
+                    }
                 }
                 return;
             }
