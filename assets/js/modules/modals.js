@@ -755,25 +755,23 @@ export const ModalManager = {
         const isMobile = isAndroid || isIos;
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-        let socialConfig = null;
-        if (safeHref.includes('instagram.com')) {
-            socialConfig = {
+        const socialConfigs = {
+            'instagram.com': {
                 androidPackage: 'com.instagram.android',
-                iosSchemeUrl: 'instagram://user?username=carredhotes',
-                useUniversalLinkInSafari: true
-            };
-        } else if (safeHref.includes('facebook.com')) {
-            socialConfig = {
+                iosSchemeUrl: 'instagram://user?username=carredhotes'
+            },
+            'facebook.com': {
                 androidPackage: 'com.facebook.katana',
-                iosSchemeUrl: `fb://facewebmodal/f?href=${encodeURIComponent(safeHref)}`,
-                useUniversalLinkInSafari: false
-            };
-        }
+                iosSchemeUrl: 'fb://profile/61581216396002'
+            }
+        };
+        const socialEntry = Object.entries(socialConfigs).find(([domain]) => safeHref.includes(domain));
+        const socialConfig = socialEntry ? socialEntry[1] : null;
 
         // Sur mobile, ouverture native homogène pour Instagram & Facebook :
         // - Android (tous navigateurs, Firefox inclus) : intent:// avec fallback navigateur natif
         // - iOS navigateurs tiers (Firefox/Chrome/Edge iOS) : window.open scheme:// sans altérer l'onglet du portail
-        // - iOS Safari / PWA : Universal Link pour Instagram, scheme fb:// pour éviter le flash de redirection /share/
+        // - iOS Safari / PWA : navigation directe HTTPS (Universal Link vers la page canonique)
         if (isMobile && socialConfig) {
             if (e && e.preventDefault) e.preventDefault();
 
@@ -793,7 +791,7 @@ export const ModalManager = {
                 return;
             }
 
-            window.location.href = socialConfig.useUniversalLinkInSafari ? safeHref : socialConfig.iosSchemeUrl;
+            window.location.href = safeHref;
             return;
         }
 
